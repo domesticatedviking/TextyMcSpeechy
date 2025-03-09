@@ -481,47 +481,47 @@ class DatasetRecorder:
         try:
             with open(csv_file, 'r', encoding='utf-8') as f:
                 lines = [line.strip() for line in f if line.strip()]
-                
+
                 if not lines:
                     return "CSV file is empty"
-                
+
                 # Check each line for proper format
                 line_numbers = set()
                 for i, line in enumerate(lines, 1):
                     parts = line.strip().split('|')
-                    
+
                     # Check if line has at least two parts
                     if len(parts) < 2:
                         return f"Line {i} does not have the required format 'number|text'"
-                    
+
                     # Check if first part is a number
                     if not parts[0].strip().isdigit():
                         return f"Line {i} does not start with a valid number: '{parts[0]}'"
-                    
+
                     # Check if second part has content
                     if not parts[1].strip():
                         return f"Line {i} has an empty text field"
-                    
+
                     # Check for duplicate line numbers
                     line_num = int(parts[0].strip())
                     if line_num in line_numbers:
                         return f"Duplicate line number {line_num} found"
-                    
+
                     line_numbers.add(line_num)
-                
+
                 # Check for sequential numbering (optional, comment out if not needed)
                 expected_numbers = set(range(1, len(lines) + 1))
                 missing = expected_numbers - line_numbers
                 extra = line_numbers - expected_numbers
-                
+
                 if missing:
                     return f"Missing line numbers: {', '.join(map(str, sorted(missing)))}"
-                
+
                 if extra:
                     return f"Unexpected line numbers: {', '.join(map(str, sorted(extra)))}"
-                
+
                 return None  # No errors
-                
+
         except UnicodeDecodeError:
             return "CSV file has invalid encoding. Please use UTF-8."
         except Exception as e:
