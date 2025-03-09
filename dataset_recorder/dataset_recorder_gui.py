@@ -579,12 +579,20 @@ class DatasetRecorder:
                 self.current_index = i
                 break
 
-    def round_slider_value(self, var, step):
-        """Round a slider value to the nearest step"""
+    def update_slider_and_apply(self, var, step):
+        """Round a slider value to the nearest step and apply settings"""
         value = var.get()
         rounded = round(value / step) * step
         var.set(round(rounded, 2))  # Round to 2 decimal places for display
-        
+        self.apply_voice_settings()
+
+    def update_seed_state(self):
+        """Update the seed spinbox state based on randomize checkbox"""
+        if self.randomize_seed_var.get():
+            self.seed_spinbox.config(state="disabled")
+        else:
+            self.seed_spinbox.config(state="normal")
+
     def apply_voice_settings(self):
         """Apply the current voice settings from the UI controls"""
         # Get values from UI controls
@@ -593,11 +601,16 @@ class DatasetRecorder:
         self.similarity_boost = round(self.similarity_var.get(), 2)
         self.style = round(self.style_var.get(), 2)
         self.use_speaker_boost = self.speaker_boost_var.get()
-        
+        self.seed = self.seed_var.get()
+        self.randomize_seed = self.randomize_seed_var.get()
+
+        # Update seed spinbox state
+        self.update_seed_state()
+
         # Save to .env file
         try:
             env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
-            
+
             # Read existing .env file if it exists
             env_vars = {}
             if os.path.exists(env_path):
@@ -606,24 +619,26 @@ class DatasetRecorder:
                         if '=' in line:
                             key, value = line.strip().split('=', 1)
                             env_vars[key] = value
-            
+
             # Update settings
             env_vars["ELEVENLABS_SPEED"] = str(self.speed)
             env_vars["ELEVENLABS_STABILITY"] = str(self.stability)
             env_vars["ELEVENLABS_SIMILARITY_BOOST"] = str(self.similarity_boost)
             env_vars["ELEVENLABS_STYLE"] = str(self.style)
             env_vars["ELEVENLABS_SPEAKER_BOOST"] = str(self.use_speaker_boost).lower()
-            
+            env_vars["ELEVENLABS_SEED"] = str(self.seed)
+            env_vars["ELEVENLABS_RANDOMIZE_SEED"] = str(self.randomize_seed).lower()
+
             # Write back to .env file
             with open(env_path, 'w') as f:
                 for key, value in env_vars.items():
                     f.write(f"{key}={value}\n")
-            
+
             self.status_var.set("Voice settings applied successfully")
-            
+
         except Exception as e:
             self.status_var.set(f"Error saving voice settings: {e}")
-    
+
     def update_ui(self):
         """Update UI elements based on current state"""
         # Update progress
@@ -1149,6 +1164,17 @@ class DatasetRecorder:
             "Content-Type": "application/json"
         }
 
+        self.apply_voice_settings()
+        # Determine seed value
+        current_seed = None
+        if not self.randomize_seed:
+            current_seed = self.seed
+        else:
+            import random
+            current_seed = random.randint(0, 4294967295)
+            # Update the displayed seed value
+            self.root.after(0, lambda s=current_seed: self.seed_var.set(s))
+
         data = {
             "text": text,
             "model_id": self.model,
@@ -1160,6 +1186,9 @@ class DatasetRecorder:
                 "use_speaker_boost": self.use_speaker_boost
             }
         }
+
+        # Always add seed to the request
+        data["seed"] = current_seed
 
         try:
             response = requests.post(URL, json=data, headers=headers)
