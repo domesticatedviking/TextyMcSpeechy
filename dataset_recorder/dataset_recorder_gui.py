@@ -41,12 +41,14 @@ DEFAULT_STABILITY = 1.0
 DEFAULT_SIMILARITY_BOOST = 1.0
 DEFAULT_STYLE = 1.0
 DEFAULT_USE_SPEAKER_BOOST = True
+DEFAULT_SEED = 0  # Default seed value (0 means no fixed seed)
+DEFAULT_RANDOMIZE_SEED = True  # Default to randomize seed
 
 # Keyboard shortcuts
 SHORTCUT_PREV = "Left"       # Previous item
 SHORTCUT_NEXT = "Right"      # Next item
 SHORTCUT_RECORD = "r"        # Record/stop recording
-SHORTCUT_PLAY = "space"      # Play/stop playback
+SHORTCUT_PLAY = "p"      # Play/stop playback
 SHORTCUT_GENERATE = "g"      # Generate with ElevenLabs
 SHORTCUT_GENERATE_ALL = "a"  # Generate all missing
 
@@ -71,7 +73,7 @@ class DatasetRecorder:
         self.frames = []
         self.waveform_data = []
         self.elevenlabs_api_key = os.getenv("ELEVENLABS_API_KEY", "")
-        
+
         # ElevenLabs settings
         self.voice_id = DEFAULT_VOICE_ID
         self.voice_name = "Default Voice"
@@ -81,6 +83,8 @@ class DatasetRecorder:
         self.similarity_boost = DEFAULT_SIMILARITY_BOOST
         self.style = DEFAULT_STYLE
         self.use_speaker_boost = DEFAULT_USE_SPEAKER_BOOST
+        self.seed = DEFAULT_SEED
+        self.randomize_seed = DEFAULT_RANDOMIZE_SEED
         self.available_voices = []
 
         # Audio playback variables
@@ -91,37 +95,46 @@ class DatasetRecorder:
         # Load environment variables
         load_dotenv()
         self.elevenlabs_api_key = os.getenv("ELEVENLABS_API_KEY", "")
-        
+
         # Load voice settings from .env if available
         self.voice_id = os.getenv("ELEVENLABS_VOICE_ID", DEFAULT_VOICE_ID)
         self.voice_name = os.getenv("ELEVENLABS_VOICE_NAME", "Default Voice")
         self.model = os.getenv("ELEVENLABS_MODEL", DEFAULT_MODEL)
-        
+
         # Convert string values to appropriate types
         try:
             self.speed = float(os.getenv("ELEVENLABS_SPEED", DEFAULT_SPEED))
         except (ValueError, TypeError):
             self.speed = DEFAULT_SPEED
-            
+
         try:
             self.stability = float(os.getenv("ELEVENLABS_STABILITY", DEFAULT_STABILITY))
         except (ValueError, TypeError):
             self.stability = DEFAULT_STABILITY
-            
+
         try:
             self.similarity_boost = float(os.getenv("ELEVENLABS_SIMILARITY_BOOST", DEFAULT_SIMILARITY_BOOST))
         except (ValueError, TypeError):
             self.similarity_boost = DEFAULT_SIMILARITY_BOOST
-            
+
         try:
             self.style = float(os.getenv("ELEVENLABS_STYLE", DEFAULT_STYLE))
         except (ValueError, TypeError):
             self.style = DEFAULT_STYLE
-            
+
         # Convert string to boolean
         speaker_boost_str = os.getenv("ELEVENLABS_SPEAKER_BOOST", str(DEFAULT_USE_SPEAKER_BOOST).lower())
         self.use_speaker_boost = speaker_boost_str.lower() in ('true', 'yes', '1', 't', 'y')
-        
+
+        # Load seed settings
+        try:
+            self.seed = int(os.getenv("ELEVENLABS_SEED", DEFAULT_SEED))
+        except (ValueError, TypeError):
+            self.seed = DEFAULT_SEED
+
+        randomize_seed_str = os.getenv("ELEVENLABS_RANDOMIZE_SEED", str(DEFAULT_RANDOMIZE_SEED).lower())
+        self.randomize_seed = randomize_seed_str.lower() in ('true', 'yes', '1', 't', 'y')
+
         # Display variables for voice settings
         self.voice_name_var = None
         self.model_var = None
@@ -130,6 +143,8 @@ class DatasetRecorder:
         self.similarity_var = None
         self.style_var = None
         self.speaker_boost_var = None
+        self.seed_var = None
+        self.randomize_seed_var = None
 
         # Create main frame
         self.main_frame = ttk.Frame(self.root, padding="10")
