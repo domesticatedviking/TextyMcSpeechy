@@ -1371,74 +1371,74 @@ class DatasetRecorder:
         dialog.geometry("600x400")
         dialog.transient(self.root)
         dialog.grab_set()
-        
+
         # Create a notebook with tabs
         notebook = ttk.Notebook(dialog)
         notebook.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-        
+
         # API Key tab
         api_frame = ttk.Frame(notebook, padding=10)
         notebook.add(api_frame, text="API Key")
-        
+
         ttk.Label(api_frame, text="ElevenLabs API Key",
                  font=('TkDefaultFont', 12, 'bold')).pack(pady=(0, 10))
-        
+
         # API Key
         key_frame = ttk.Frame(api_frame)
         key_frame.pack(fill=tk.X, pady=5)
-        
+
         ttk.Label(key_frame, text="API Key:").pack(side=tk.LEFT)
         key_var = tk.StringVar(value=self.elevenlabs_api_key)
         key_entry = ttk.Entry(key_frame, textvariable=key_var, width=40, show="*")
         key_entry.pack(side=tk.LEFT, padx=(5, 0), fill=tk.X, expand=True)
-        
+
         # Show/hide password
         show_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(key_frame, text="Show", variable=show_var,
                        command=lambda: key_entry.config(show="" if show_var.get() else "*")).pack(side=tk.LEFT, padx=(5, 0))
-        
+
         # Voice Selection tab
         voice_frame = ttk.Frame(notebook, padding=10)
         notebook.add(voice_frame, text="Voice Selection")
-        
+
         ttk.Label(voice_frame, text="Select Voice",
                  font=('TkDefaultFont', 12, 'bold')).pack(pady=(0, 10))
-        
+
         # Fetch voices button at the top of the voice selection tab
         fetch_frame = ttk.Frame(voice_frame)
         fetch_frame.pack(fill=tk.X, pady=(0, 10))
-        
+
         ttk.Button(fetch_frame, text="Fetch Available Voices",
                   command=lambda: self.fetch_elevenlabs_voices(key_var.get(), voice_listbox)).pack(side=tk.LEFT)
-        
+
         # Voice selection listbox with scrollbar
         voice_list_frame = ttk.Frame(voice_frame)
         voice_list_frame.pack(fill=tk.BOTH, expand=True)
-        
+
         scrollbar = ttk.Scrollbar(voice_list_frame)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        
+
         voice_listbox = tk.Listbox(voice_list_frame, yscrollcommand=scrollbar.set, height=10)
         voice_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.config(command=voice_listbox.yview)
-        
+
         # Populate the listbox with available voices
         voice_listbox.insert(tk.END, f"{self.voice_name} (current)")
-        
+
         # Model selection
         model_frame = ttk.Frame(voice_frame)
         model_frame.pack(fill=tk.X, pady=(10, 0))
-        
+
         ttk.Label(model_frame, text="Model:").pack(side=tk.LEFT)
         model_var = tk.StringVar(value=self.model)
         model_combo = ttk.Combobox(model_frame, textvariable=model_var, state="readonly")
         model_combo['values'] = ("eleven_multilingual_v2", "eleven_flash_v2_5")
         model_combo.pack(side=tk.LEFT, padx=(5, 0), fill=tk.X, expand=True)
-        
+
         # Buttons frame at the bottom
         buttons_frame = ttk.Frame(dialog)
         buttons_frame.pack(fill=tk.X, pady=10, padx=10)
-        
+
         # Test button
         ttk.Button(buttons_frame, text="Test Voice",
                   command=lambda: self.test_voice_settings(
@@ -1451,7 +1451,7 @@ class DatasetRecorder:
                       self.style,
                       self.use_speaker_boost
                   )).pack(side=tk.LEFT, padx=(0, 5))
-        
+
         # Save button
         ttk.Button(buttons_frame, text="Save Settings",
                   command=lambda: self.save_elevenlabs_settings(
@@ -1466,29 +1466,29 @@ class DatasetRecorder:
         if not api_key:
             messagebox.showerror("Error", "Please enter an API key first")
             return
-            
+
         try:
             # Clear the listbox
             listbox.delete(0, tk.END)
-            
+
             # Make API request
             url = "https://api.elevenlabs.io/v1/voices"
             headers = {"xi-api-key": api_key}
             params = {"show_legacy": "false"}
-            
+
             response = requests.get(url, headers=headers, params=params)
             response.raise_for_status()
-            
+
             data = response.json()
             voices = data.get("voices", [])
-            
+
             if not voices:
                 messagebox.showinfo("Info", "No voices found for this account")
                 return
-                
+
             # Store voices and populate listbox
             self.available_voices = voices
-            
+
             # Add current voice at the top
             current_voice_found = False
             for voice in voices:
@@ -1497,92 +1497,92 @@ class DatasetRecorder:
                     current_voice_found = True
                 else:
                     listbox.insert(tk.END, voice["name"])
-            
+
             if not current_voice_found:
                 listbox.insert(0, f"{self.voice_name} (current)")
-                
+
             # Select the current voice
             for i in range(listbox.size()):
                 if "(current)" in listbox.get(i):
                     listbox.selection_set(i)
                     listbox.see(i)
                     break
-                    
+
             messagebox.showinfo("Success", f"Found {len(voices)} voices")
-            
+
         except requests.exceptions.RequestException as e:
             messagebox.showerror("Error", f"Failed to fetch voices: {e}")
         except Exception as e:
             messagebox.showerror("Error", f"Error processing voices: {e}")
-    
+
     def get_selected_voice_id(self, listbox):
         """Get the voice ID for the selected voice in the listbox"""
         selection = listbox.curselection()
         if not selection:
             return self.voice_id
-            
+
         selected_name = listbox.get(selection[0])
         if "(current)" in selected_name:
             selected_name = selected_name.replace(" (current)", "")
-            
+
         # Find the voice ID by name
         for voice in self.available_voices:
             if voice["name"] == selected_name:
                 return voice["voice_id"]
-                
+
         # If not found, return the current voice ID
         return self.voice_id
-    
+
     def test_voice_settings(self, api_key, voice_id, model, speed, stability, similarity, style, speaker_boost):
         """Test the current voice settings with a sample phrase"""
         if not api_key:
             messagebox.showerror("Error", "Please enter an API key first")
             return
-            
+
         # Create a temporary file for the test audio
         temp_fd, temp_path = tempfile.mkstemp(suffix='.wav')
         os.close(temp_fd)
-        
+
         try:
             # Save current settings
             current_settings = (
                 self.elevenlabs_api_key, self.voice_id, self.model
             )
-            
+
             # Temporarily set the new settings
             self.elevenlabs_api_key = api_key
             self.voice_id = voice_id
             self.model = model
-            
+
             # Use the current voice parameters from the UI
             self.speed = self.speed_var.get()
             self.stability = self.stability_var.get()
             self.similarity_boost = self.similarity_var.get()
             self.style = self.style_var.get()
             self.use_speaker_boost = self.speaker_boost_var.get()
-            
+            self.seed = self.seed_var.get()
+            self.randomize_seed = self.randomize_seed_var.get()
+
             # Generate test audio
             test_text = "This is a test of the ElevenLabs voice settings."
             success = self.text_to_speech_file(test_text, temp_path)
-            
+
             if success:
                 # Play the test audio
                 self.play_audio_file(temp_path)
             else:
                 messagebox.showerror("Error", "Failed to generate test audio")
-                
+
         except Exception as e:
             messagebox.showerror("Error", f"Error testing voice: {e}")
-            
+
         finally:
             # Restore original settings
-            (
-                self.elevenlabs_api_key, self.voice_id, self.model
-            ) = current_settings
-            
+            (self.elevenlabs_api_key, self.voice_id, self.model) = current_settings
+
             # Clean up temp file after a delay (to allow playback)
             self.root.after(10000, lambda: os.unlink(temp_path) if os.path.exists(temp_path) else None)
-    
+
     def play_audio_file(self, file_path):
         """Play an audio file without affecting the main UI state"""
         try:
@@ -1594,13 +1594,13 @@ class DatasetRecorder:
             ).start()
         except Exception as e:
             print(f"Error playing test audio: {e}", file=sys.stderr)
-    
+
     def _play_audio_file_thread(self, file_path):
         """Thread function for playing an audio file"""
         try:
             # Create a new PyAudio instance for this playback
             p = pyaudio.PyAudio()
-            
+
             with wave.open(file_path, 'rb') as wf:
                 # Create stream
                 stream = p.open(
@@ -1609,31 +1609,31 @@ class DatasetRecorder:
                     rate=wf.getframerate(),
                     output=True
                 )
-                
+
                 # Read and play data
                 chunk_size = 1024
                 data = wf.readframes(chunk_size)
-                
+
                 while data:
                     stream.write(data)
                     data = wf.readframes(chunk_size)
-                
+
                 # Clean up
                 stream.stop_stream()
                 stream.close()
-            
+
             p.terminate()
-            
+
         except Exception as e:
             print(f"Error in test playback thread: {e}", file=sys.stderr)
-    
+
     def save_elevenlabs_settings(self, api_key, voice_id, model, dialog):
         """Save ElevenLabs API settings and voice parameters"""
         # Update instance variables
         self.elevenlabs_api_key = api_key
         self.voice_id = voice_id
         self.model = model
-        
+
         # Update voice name
         for voice in self.available_voices:
             if voice["voice_id"] == voice_id:
