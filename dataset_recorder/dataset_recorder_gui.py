@@ -1658,7 +1658,7 @@ class DatasetRecorder:
             env_vars["ELEVENLABS_VOICE_ID"] = voice_id
             env_vars["ELEVENLABS_VOICE_NAME"] = self.voice_name
             env_vars["ELEVENLABS_MODEL"] = model
-            
+
             # Keep existing voice parameter settings
             if "ELEVENLABS_SPEED" not in env_vars:
                 env_vars["ELEVENLABS_SPEED"] = str(self.speed)
@@ -1670,6 +1670,10 @@ class DatasetRecorder:
                 env_vars["ELEVENLABS_STYLE"] = str(self.style)
             if "ELEVENLABS_SPEAKER_BOOST" not in env_vars:
                 env_vars["ELEVENLABS_SPEAKER_BOOST"] = str(self.use_speaker_boost).lower()
+            if "ELEVENLABS_SEED" not in env_vars:
+                env_vars["ELEVENLABS_SEED"] = str(self.seed)
+            if "ELEVENLABS_RANDOMIZE_SEED" not in env_vars:
+                env_vars["ELEVENLABS_RANDOMIZE_SEED"] = str(self.randomize_seed).lower()
 
             # Write back to .env file
             with open(env_path, 'w') as f:
