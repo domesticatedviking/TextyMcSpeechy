@@ -247,13 +247,21 @@ class DatasetRecorder:
         params_frame.pack(fill=tk.X, padx=5, pady=5)
 
         # Create a consistent layout for parameter controls
-        LABEL_WIDTH = 10
+        LABEL_WIDTH = 12  # Increased width for labels
         SLIDER_LENGTH = 150
         ENTRY_WIDTH = 5
 
-        # First row of parameters
-        params_row1 = ttk.Frame(params_frame)
-        params_row1.pack(fill=tk.X, pady=(0, 5))
+        # Create a frame for side-by-side parameter groups
+        groups_frame = ttk.Frame(params_frame)
+        groups_frame.pack(fill=tk.X, pady=(0, 10))
+
+        # Group 1: Primary Voice Parameters (Speed, Stability, Similarity)
+        group1_frame = ttk.LabelFrame(groups_frame, text="Primary Voice Parameters")
+        group1_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
+
+        # First row - Speed
+        params_row1 = ttk.Frame(group1_frame)
+        params_row1.pack(fill=tk.X, pady=(5, 5))
 
         # Speed slider with spinbox
         ttk.Label(params_row1, text="Speed:", width=LABEL_WIDTH, anchor=tk.W).pack(side=tk.LEFT, padx=(0, 5))
@@ -271,12 +279,16 @@ class DatasetRecorder:
                                    command=lambda: self.apply_voice_settings())
         speed_spinbox.bind("<Return>", lambda e: self.apply_voice_settings())
         speed_spinbox.bind("<FocusOut>", lambda e: self.apply_voice_settings())
-        speed_spinbox.pack(side=tk.LEFT, padx=(0, 15))
+        speed_spinbox.pack(side=tk.LEFT)
+
+        # Second row - Stability
+        params_row2 = ttk.Frame(group1_frame)
+        params_row2.pack(fill=tk.X, pady=(0, 5))
 
         # Stability slider with spinbox
-        ttk.Label(params_row1, text="Stability:", width=LABEL_WIDTH, anchor=tk.W).pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(params_row2, text="Stability:", width=LABEL_WIDTH, anchor=tk.W).pack(side=tk.LEFT, padx=(0, 5))
         self.stability_var = tk.DoubleVar(value=self.stability)
-        stability_slider = ttk.Scale(params_row1, from_=0.0, to=1.0, variable=self.stability_var,
+        stability_slider = ttk.Scale(params_row2, from_=0.0, to=1.0, variable=self.stability_var,
                                     orient=tk.HORIZONTAL, length=SLIDER_LENGTH)
         stability_slider.pack(side=tk.LEFT, padx=(0, 5))
 
@@ -284,21 +296,21 @@ class DatasetRecorder:
         stability_slider.bind("<ButtonRelease-1>", lambda e: self.update_slider_and_apply(self.stability_var, 0.01))
 
         # Add spinbox for precise value entry
-        stability_spinbox = ttk.Spinbox(params_row1, from_=0.0, to=1.0, textvariable=self.stability_var,
+        stability_spinbox = ttk.Spinbox(params_row2, from_=0.0, to=1.0, textvariable=self.stability_var,
                                        width=ENTRY_WIDTH, increment=0.01, format="%.2f",
                                        command=lambda: self.apply_voice_settings())
         stability_spinbox.bind("<Return>", lambda e: self.apply_voice_settings())
         stability_spinbox.bind("<FocusOut>", lambda e: self.apply_voice_settings())
         stability_spinbox.pack(side=tk.LEFT)
 
-        # Second row of parameters
-        params_row2 = ttk.Frame(params_frame)
-        params_row2.pack(fill=tk.X, pady=(0, 5))
+        # Third row - Similarity
+        params_row3 = ttk.Frame(group1_frame)
+        params_row3.pack(fill=tk.X, pady=(0, 5))
 
         # Similarity slider with spinbox
-        ttk.Label(params_row2, text="Similarity:", width=LABEL_WIDTH, anchor=tk.W).pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(params_row3, text="Similarity:", width=LABEL_WIDTH, anchor=tk.W).pack(side=tk.LEFT, padx=(0, 5))
         self.similarity_var = tk.DoubleVar(value=self.similarity_boost)
-        similarity_slider = ttk.Scale(params_row2, from_=0.0, to=1.0, variable=self.similarity_var,
+        similarity_slider = ttk.Scale(params_row3, from_=0.0, to=1.0, variable=self.similarity_var,
                                      orient=tk.HORIZONTAL, length=SLIDER_LENGTH)
         similarity_slider.pack(side=tk.LEFT, padx=(0, 5))
 
@@ -306,74 +318,118 @@ class DatasetRecorder:
         similarity_slider.bind("<ButtonRelease-1>", lambda e: self.update_slider_and_apply(self.similarity_var, 0.01))
 
         # Add spinbox for precise value entry
-        similarity_spinbox = ttk.Spinbox(params_row2, from_=0.0, to=1.0, textvariable=self.similarity_var,
+        similarity_spinbox = ttk.Spinbox(params_row3, from_=0.0, to=1.0, textvariable=self.similarity_var,
                                         width=ENTRY_WIDTH, increment=0.01, format="%.2f",
                                         command=lambda: self.apply_voice_settings())
         similarity_spinbox.bind("<Return>", lambda e: self.apply_voice_settings())
         similarity_spinbox.bind("<FocusOut>", lambda e: self.apply_voice_settings())
-        similarity_spinbox.pack(side=tk.LEFT, padx=(0, 15))
+        similarity_spinbox.pack(side=tk.LEFT)
+
+        # Group 2: Advanced Voice Parameters (Style, Speaker Boost)
+        self.group2_frame = ttk.LabelFrame(groups_frame, text="Advanced Voice Parameters")
+        self.group2_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(5, 0))
+
+        # Style row
+        style_row = ttk.Frame(self.group2_frame)
+        style_row.pack(fill=tk.X, pady=(5, 5))
 
         # Style slider with spinbox
-        ttk.Label(params_row2, text="Style:", width=LABEL_WIDTH, anchor=tk.W).pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(style_row, text="Style:", width=LABEL_WIDTH, anchor=tk.W).pack(side=tk.LEFT, padx=(0, 5))
         self.style_var = tk.DoubleVar(value=self.style)
-        style_slider = ttk.Scale(params_row2, from_=0.0, to=1.0, variable=self.style_var,
+        self.style_slider = ttk.Scale(style_row, from_=0.0, to=1.0, variable=self.style_var,
                                 orient=tk.HORIZONTAL, length=SLIDER_LENGTH)
-        style_slider.pack(side=tk.LEFT, padx=(0, 5))
+        self.style_slider.pack(side=tk.LEFT, padx=(0, 5))
 
         # Configure slider to update in steps of 0.01 and apply settings
-        style_slider.bind("<ButtonRelease-1>", lambda e: self.update_slider_and_apply(self.style_var, 0.01))
+        self.style_slider.bind("<ButtonRelease-1>", lambda e: self.update_slider_and_apply(self.style_var, 0.01))
 
         # Add spinbox for precise value entry
-        style_spinbox = ttk.Spinbox(params_row2, from_=0.0, to=1.0, textvariable=self.style_var,
+        self.style_spinbox = ttk.Spinbox(style_row, from_=0.0, to=1.0, textvariable=self.style_var,
                                    width=ENTRY_WIDTH, increment=0.01, format="%.2f",
                                    command=lambda: self.apply_voice_settings())
-        style_spinbox.bind("<Return>", lambda e: self.apply_voice_settings())
-        style_spinbox.bind("<FocusOut>", lambda e: self.apply_voice_settings())
-        style_spinbox.pack(side=tk.LEFT)
+        self.style_spinbox.bind("<Return>", lambda e: self.apply_voice_settings())
+        self.style_spinbox.bind("<FocusOut>", lambda e: self.apply_voice_settings())
+        self.style_spinbox.pack(side=tk.LEFT)
 
-        # Third row of parameters
-        params_row3 = ttk.Frame(params_frame)
-        params_row3.pack(fill=tk.X)
+        # Speaker Boost row
+        speaker_boost_row = ttk.Frame(self.group2_frame)
+        speaker_boost_row.pack(fill=tk.X, pady=(0, 5))
 
-        # Speaker Boost checkbox
-        ttk.Label(params_row3, text="Speaker Boost:", width=LABEL_WIDTH+5, anchor=tk.W).pack(side=tk.LEFT, padx=(0, 5))
+        # Speaker Boost checkbox - wider label to prevent cropping
+        ttk.Label(speaker_boost_row, text="Speaker Boost:", width=LABEL_WIDTH, anchor=tk.W).pack(side=tk.LEFT, padx=(0, 5))
         self.speaker_boost_var = tk.BooleanVar(value=self.use_speaker_boost)
-        ttk.Checkbutton(params_row3, variable=self.speaker_boost_var,
-                       command=self.apply_voice_settings).pack(side=tk.LEFT, padx=(0, 15))
+        self.speaker_boost_checkbox = ttk.Checkbutton(speaker_boost_row, variable=self.speaker_boost_var,
+                       command=self.apply_voice_settings)
+        self.speaker_boost_checkbox.pack(side=tk.LEFT)
+
+        # Bottom row with Seed Settings and Voice Settings button side by side
+        bottom_frame = ttk.Frame(params_frame)
+        bottom_frame.pack(fill=tk.X, pady=(0, 5))
+
+        # Left side: Seed Settings
+        seed_frame = ttk.LabelFrame(bottom_frame, text="Seed Settings")
+        seed_frame.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 5))
+
+        # Seed row
+        seed_row = ttk.Frame(seed_frame)
+        seed_row.pack(fill=tk.X, pady=(5, 5), padx=5)
 
         # Seed settings
-        ttk.Label(params_row3, text="Seed:", width=LABEL_WIDTH, anchor=tk.W).pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(seed_row, text="Seed:", width=LABEL_WIDTH-4, anchor=tk.W).pack(side=tk.LEFT, padx=(0, 5))
         self.seed_var = tk.IntVar(value=self.seed)
-        self.seed_spinbox = ttk.Spinbox(params_row3, from_=0, to=4294967295, textvariable=self.seed_var,
-                                       width=ENTRY_WIDTH, command=lambda: self.apply_voice_settings())
+        self.seed_spinbox = ttk.Spinbox(seed_row, from_=0, to=4294967295, textvariable=self.seed_var,
+                                       width=ENTRY_WIDTH+5, command=lambda: self.apply_voice_settings())
         self.seed_spinbox.bind("<Return>", lambda e: self.apply_voice_settings())
         self.seed_spinbox.bind("<FocusOut>", lambda e: self.apply_voice_settings())
         self.seed_spinbox.pack(side=tk.LEFT, padx=(0, 5))
 
         # Randomize seed checkbox
         self.randomize_seed_var = tk.BooleanVar(value=self.randomize_seed)
-        randomize_checkbox = ttk.Checkbutton(params_row3, text="Randomize", variable=self.randomize_seed_var,
+        randomize_checkbox = ttk.Checkbutton(seed_row, text="Randomize", variable=self.randomize_seed_var,
                                             command=self.update_seed_state)
         randomize_checkbox.pack(side=tk.LEFT)
+
+        # Right side: Settings button in a frame
+        settings_frame = ttk.LabelFrame(bottom_frame, text="Voice Configuration")
+        settings_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(5, 0))
+
+        # Center the button in the frame
+        button_container = ttk.Frame(settings_frame)
+        button_container.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+
+        # Settings button
+        ttk.Button(button_container, text="Voice Settings",
+                  command=self.show_elevenlabs_settings).pack(expand=True, fill=tk.BOTH)
 
         # Initialize seed spinbox state based on randomize setting
         self.update_seed_state()
 
-        # Buttons frame
-        buttons_frame = ttk.Frame(params_frame)
-        buttons_frame.pack(fill=tk.X, pady=(10, 0))
+        # Initialize UI based on model
+        self.update_ui_for_model()
 
-        # Settings button
-        ttk.Button(buttons_frame, text="Voice Settings",
-                  command=self.show_elevenlabs_settings).pack(side=tk.LEFT)
-
-        # Text display frame
-        text_frame = ttk.LabelFrame(self.main_frame, text="Current Phrase")
+        # Text display frame with save button
+        text_frame = ttk.LabelFrame(self.main_frame, text="Current Phrase (Editable)")
         text_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
 
-        self.phrase_text = scrolledtext.ScrolledText(text_frame, wrap=tk.WORD, height=5, font=('TkDefaultFont', 12))
-        self.phrase_text.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
-        self.phrase_text.config(state=tk.DISABLED)
+        # Add a frame for the text and save button
+        text_content_frame = ttk.Frame(text_frame)
+        text_content_frame.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+
+        # Make the phrase text editable
+        self.phrase_text = scrolledtext.ScrolledText(text_content_frame, wrap=tk.WORD, height=5, font=('TkDefaultFont', 12))
+        self.phrase_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        # Add save button frame
+        save_frame = ttk.Frame(text_content_frame)
+        save_frame.pack(side=tk.RIGHT, fill=tk.Y, padx=(5, 0))
+
+        # Save button for phrase edits
+        self.save_phrase_btn = ttk.Button(save_frame, text="Save\nChanges", command=self.save_phrase_changes, state=tk.DISABLED)
+        self.save_phrase_btn.pack(fill=tk.BOTH, expand=True)
+
+        # Bind text changes to enable save button
+        self.phrase_text.bind("<<Modified>>", self.on_phrase_modified)
+        self.original_phrase = ""  # Store original phrase for comparison
 
         # Waveform display
         waveform_frame = ttk.LabelFrame(self.main_frame, text="Audio Waveform")
@@ -593,6 +649,22 @@ class DatasetRecorder:
         else:
             self.seed_spinbox.config(state="normal")
 
+    def update_ui_for_model(self):
+        """Update UI elements based on the selected model"""
+        is_multilingual = self.model == "eleven_multilingual_v2"
+
+        # Enable/disable style and speaker boost based on model
+        if is_multilingual:
+            self.style_slider.config(state="normal")
+            self.style_spinbox.config(state="normal")
+            self.speaker_boost_checkbox.config(state="normal")
+            self.group2_frame.configure(text="Advanced Voice Parameters")
+        else:
+            self.style_slider.config(state="disabled")
+            self.style_spinbox.config(state="disabled")
+            self.speaker_boost_checkbox.config(state="disabled")
+            self.group2_frame.configure(text="Advanced Parameters (Disabled)")
+
     def apply_voice_settings(self):
         """Apply the current voice settings from the UI controls"""
         # Get values from UI controls
@@ -606,6 +678,9 @@ class DatasetRecorder:
 
         # Update seed spinbox state
         self.update_seed_state()
+
+        # Update UI based on model
+        self.update_ui_for_model()
 
         # Save to .env file
         try:
@@ -665,7 +740,14 @@ class DatasetRecorder:
                     display_text = display_text.split('. ', 1)[1]
                 self.phrase_text.insert(tk.END, display_text)
 
-            self.phrase_text.config(state=tk.DISABLED)
+                # Store original phrase for comparison
+                self.original_phrase = display_text
+
+                # Reset the modified flag
+                self.phrase_text.edit_modified(False)
+
+                # Disable save button initially
+                self.save_phrase_btn.config(state=tk.DISABLED)
 
         # Update buttons
         has_files = len(self.filenames) > 0
@@ -1025,6 +1107,11 @@ class DatasetRecorder:
         if self.prev_btn.cget('state') == tk.DISABLED:
             return
 
+        # Check for unsaved changes
+        if self.save_phrase_btn.cget('state') == tk.NORMAL:
+            if messagebox.askyesno("Unsaved Changes", "You have unsaved changes. Save before navigating?"):
+                self.save_phrase_changes()
+
         if self.current_index > 0:
             self.current_index -= 1
             self.update_ui()
@@ -1033,6 +1120,11 @@ class DatasetRecorder:
         """Navigate to the next item"""
         if self.next_btn.cget('state') == tk.DISABLED:
             return
+
+        # Check for unsaved changes
+        if self.save_phrase_btn.cget('state') == tk.NORMAL:
+            if messagebox.askyesno("Unsaved Changes", "You have unsaved changes. Save before navigating?"):
+                self.save_phrase_changes()
 
         if self.current_index < len(self.filenames) - 1:
             self.current_index += 1
@@ -1435,6 +1527,9 @@ class DatasetRecorder:
         model_combo['values'] = ("eleven_multilingual_v2", "eleven_flash_v2_5")
         model_combo.pack(side=tk.LEFT, padx=(5, 0), fill=tk.X, expand=True)
 
+        # Add callback to update UI when model changes
+        model_combo.bind("<<ComboboxSelected>>", lambda e: self.update_model_settings(model_var.get()))
+
         # Buttons frame at the bottom
         buttons_frame = ttk.Frame(dialog)
         buttons_frame.pack(fill=tk.X, pady=10, padx=10)
@@ -1627,12 +1722,23 @@ class DatasetRecorder:
         except Exception as e:
             print(f"Error in test playback thread: {e}", file=sys.stderr)
 
+    def update_model_settings(self, model):
+        """Update settings when model changes in the settings dialog"""
+        # Temporarily set the model to update the UI preview
+        old_model = self.model
+        self.model = model
+        self.update_ui_for_model()
+        self.model = old_model  # Restore original model until settings are saved
+
     def save_elevenlabs_settings(self, api_key, voice_id, model, dialog):
         """Save ElevenLabs API settings and voice parameters"""
         # Update instance variables
         self.elevenlabs_api_key = api_key
         self.voice_id = voice_id
         self.model = model
+
+        # Update UI based on the new model
+        self.update_ui_for_model()
 
         # Update voice name
         for voice in self.available_voices:
@@ -1712,8 +1818,94 @@ For more information, visit the documentation.
 """
         messagebox.showinfo("About", about_text)
 
+    def on_phrase_modified(self, event=None):
+        """Handle when the phrase text is modified"""
+        if self.phrase_text.edit_modified():
+            # Compare current text with original
+            current_text = self.phrase_text.get(1.0, tk.END).strip()
+            if current_text != self.original_phrase:
+                self.save_phrase_btn.config(state=tk.NORMAL)
+            else:
+                self.save_phrase_btn.config(state=tk.DISABLED)
+
+            # Reset the modified flag
+            self.phrase_text.edit_modified(False)
+
+    def save_phrase_changes(self):
+        """Save changes to the current phrase"""
+        if not self.filenames or self.current_index >= len(self.phrases):
+            return
+
+        # Get the edited text
+        new_text = self.phrase_text.get(1.0, tk.END).strip()
+
+        # Get the line number from the original phrase
+        line_number = None
+        original_phrase = self.phrases[self.current_index]
+        if '. ' in original_phrase:
+            line_number = original_phrase.split('. ', 1)[0]
+
+        if line_number:
+            # Update the phrases list
+            self.phrases[self.current_index] = f"{line_number}. {new_text}"
+
+            # Update the CSV file
+            self.update_csv_file(int(line_number), new_text)
+
+            # Update the original phrase
+            self.original_phrase = new_text
+
+            # Disable the save button
+            self.save_phrase_btn.config(state=tk.DISABLED)
+
+            self.status_var.set(f"Phrase {line_number} updated successfully")
+        else:
+            self.status_var.set("Error: Could not determine line number")
+
+    def update_csv_file(self, line_number, new_text):
+        """Update the CSV file with the edited phrase"""
+        if not self.csv_file or not os.path.exists(self.csv_file):
+            messagebox.showerror("Error", "CSV file not found")
+            return False
+
+        try:
+            # Read all lines from the CSV file
+            with open(self.csv_file, 'r', encoding='utf-8') as f:
+                lines = f.readlines()
+
+            # Find and update the matching line
+            updated = False
+            for i, line in enumerate(lines):
+                if line.strip():
+                    parts = line.strip().split('|')
+                    if len(parts) >= 2 and parts[0].strip().isdigit():
+                        if int(parts[0].strip()) == line_number:
+                            # Update this line
+                            lines[i] = f"{parts[0]}|{new_text}\n"
+                            updated = True
+                            break
+
+            if not updated:
+                messagebox.showerror("Error", f"Line {line_number} not found in CSV file")
+                return False
+
+            # Write the updated content back to the file
+            with open(self.csv_file, 'w', encoding='utf-8') as f:
+                f.writelines(lines)
+
+            return True
+
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to update CSV file: {e}")
+            return False
+
     def on_closing(self):
         """Handle window closing"""
+        # Check if there are unsaved changes
+        if self.save_phrase_btn.cget('state') == tk.NORMAL:
+            if messagebox.askyesno("Unsaved Changes", "You have unsaved changes. Save before closing?"):
+                self.save_phrase_changes()
+
         # Stop any ongoing playback
         self.stop_playback()
 
