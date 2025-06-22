@@ -47,7 +47,7 @@ echo "Setting proper permissions on: '$PWD/$DIRECTORY'"
 chown -R 1000:1000 ./$DIRECTORY
 
 echo
-echo -e "  Dojo is ready! You will find it here:  ${CYAN}${DOJO_DIR}${RESET}"
+echo -e "  Dojo is ready! You will find it here:  ${CYAN}${DIRECTORY}${RESET}"
 echo
 echo -e "  use ${YELLOW}run_training.sh${RESET} inside your new dojo to guide you through the training process"
 echo
