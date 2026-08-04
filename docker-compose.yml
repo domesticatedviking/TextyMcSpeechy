@@ -6,6 +6,7 @@ services:
     volumes:
       - ./tts_dojo:/app/tts_dojo
     runtime: nvidia  # Enable GPU acceleration
+    shm_size: 1g  # shared memory for DataLoader workers (default 64M causes bus errors)
     environment:
       - PUID=${TMS_USER_ID:-1000}   #TMS_USER_ID is set by run_training.sh to avoid permissions issues
       - PGID=${TMS_GROUP_ID:-1000}
