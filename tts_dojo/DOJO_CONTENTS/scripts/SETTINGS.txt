@@ -1,13 +1,30 @@
-# Espeak language used by piper_train.preprocess
+# Espeak language used by the dataset tools
 SETTINGS_ESPEAK_LANGUAGE=""
 
-# Piper training settings 
-PIPER_BATCH_SIZE=5                     
-PIPER_SAVE_CHECKPOINT_EVERY_N_EPOCHS=5 
+# Piper training settings (piper1-gpl / piper.train fit)
+PIPER_BATCH_SIZE=5
+# Fraction of the dataset held out for validation. piper1-gpl selects checkpoints
+# by validation metrics (val_mel / val_mos), so this must be > 0.
+VALIDATION_SPLIT=0.1
+# Fine-tuning learning rate. When set (eg FINE_TUNE_LR=0.0002), the starting
+# checkpoint's weights are loaded but the optimizer/scheduler start FRESH with
+# this learning rate -- needed when resuming from a checkpoint whose LR is
+# already decayed (a finished training run). When empty, the checkpoint's own
+# optimizer/scheduler state is resumed as-is (true resume).
+FINE_TUNE_LR=
+# Where piper1-gpl caches phonemes, normalized audio and mel spectrograms
+# (written on the first training epoch, read by the DataLoaders every epoch).
+# Default: inside the dojo (NTFS when the repo lives on a Windows drive).
+# For a faster first epoch / less GPU starvation you can point this at a fast
+# filesystem (e.g. a docker volume) - note the cache is rebuilt on the first
+# epoch after the container is recreated.
+CACHE_DIR=../training_folder/cache
      
 
 # Checkpoint grabber settings
-AUTO_SAVE_EVERY_NTH_CHECKPOINT_FILE=25   
+# piper1-gpl writes one checkpoint file per monitored metric (val_mel + val_mos)
+# every epoch, so the auto-save interval counts EPOCHS, not checkpoint files.
+AUTO_SAVE_EVERY_NTH_EPOCH=2
 START_WITH_AUTO_SAVE=ON
 MINIMUM_DRIVE_SPACE_GB=20             # Stop saving checkpoint files when space gets this low
 DRIVE_SPACE_WARNING_THRESHOLD_GB=20   # Warn about low space when within this many GB of minimum 

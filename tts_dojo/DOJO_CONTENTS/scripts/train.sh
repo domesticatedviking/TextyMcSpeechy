@@ -110,12 +110,38 @@ set_train_from_scratch(){
 
 
 empty_checkpoint_folder(){
-# Copy checkpoint file from prior run to allow user to resume from there and empty the folder 
-    cp "$LIGHTNING_LOGS_LOCATION/version_0/checkpoints/*.ckpt" "./$VOICE_CHECKPOINTS_DIRNAME/" >/dev/null 2>&1
+# Copy all checkpoint files from the most recent lightning_logs version dir
+# into voice_checkpoints, and only empty lightning_logs if every checkpoint
+# made it into voice_checkpoints (check_and_copy_ckpt may have skipped the
+# save, and lightning_logs must never be deleted while a checkpoint is still
+# only there).
+    local newest_version_dir
+    newest_version_dir=$(ls -1dt "$LIGHTNING_LOGS_LOCATION"/version_*/ 2>/dev/null | head -n 1)
+    if [[ -z "$newest_version_dir" ]]; then
+        return 0  # no previous training logs, nothing to preserve
+    fi
+    local ckpt_dir="$newest_version_dir/checkpoints"
+    local missing_count=0
+    if ls "$ckpt_dir"/*.ckpt >/dev/null 2>&1; then
+        for ckpt_file in "$ckpt_dir"/*.ckpt; do
+            ckpt_filename=$(basename "$ckpt_file")
+            if [ ! -f "./$VOICE_CHECKPOINTS_DIRNAME/$ckpt_filename" ]; then
+                cp "$ckpt_file" "./$VOICE_CHECKPOINTS_DIRNAME/" >/dev/null 2>&1
+                if [ ! -f "./$VOICE_CHECKPOINTS_DIRNAME/$ckpt_filename" ]; then
+                    echo "WARNING: failed to copy $ckpt_filename"
+                    missing_count=$((missing_count + 1))
+                fi
+            fi
+        done
+    fi
     sleep 1
-    # note: this command is duplicated in piper_training.sh in order to allow quck restarts in the tmux session
-    # (eg. recovering from a memory allocation error)
-    rm -r $LIGHTNING_LOGS_LOCATION
+    if [ "$missing_count" -eq 0 ]; then
+        # note: this command is duplicated in piper_training.sh in order to allow quck restarts in the tmux session
+        # (eg. recovering from a memory allocation error)
+        rm -r "$LIGHTNING_LOGS_LOCATION"
+    else
+        echo "WARNING: $missing_count checkpoint(s) non copiati in $VOICE_CHECKPOINTS_DIRNAME - NON elimino $LIGHTNING_LOGS_LOCATION"
+    fi
 }
 
 calculate_directory_size() {
@@ -508,6 +534,13 @@ check_manual_override_dir(){
     local override_ckpt=$(get_highest_epoch_ckpt "$DOJO_DIR/$OVERRIDE_DIRNAME")
     if [[ -f "$override_ckpt" ]]; then
         override_epoch=$(get_epoch_number $override_ckpt)
+        # find the highest saved checkpoint (if any) so the user can choose
+        # to ignore the override in favor of a more recent one
+        local saved_epoch_ckpt=$(get_highest_epoch_ckpt "$DOJO_DIR/$VOICE_CHECKPOINTS_DIRNAME")
+        local saved_epoch=""
+        if [[ -f "$saved_epoch_ckpt" ]]; then
+            saved_epoch=$(get_epoch_number $saved_epoch_ckpt)
+        fi
         clear
         echo
         echo
@@ -515,12 +548,42 @@ check_manual_override_dir(){
         echo -e "        file:  $(basename $override_ckpt)"
         echo -e "  located in:  $DOJO_DIR/$OVERRIDE_DIRNAME"
         echo -e "       epoch:  $override_epoch"
-        echo -e "${RED}to cancel override, remove all ${YELLOW}.ckpt${RED} files from ${YELLOW}$OVERRIDE_DIRNAME${RESET}"
         echo
-        echo -ne "${CYAN}Press ENTER to begin training${RESET}"
-        read
-        has_override=true
-        override_checkpoint_file=$override_ckpt
+        echo -e "        Please select an option:"
+        echo
+        echo -e "        1. Use the override checkpoint (epoch $override_epoch) (recommended)"
+        if [[ -n "$saved_epoch" ]]; then
+            echo -e "        2. Ignore the override and use the highest saved checkpoint (epoch $saved_epoch)"
+        else
+            echo -e "        2. Ignore the override and use the pretrained/saved checkpoint"
+        fi
+        echo -e "        3. Quit"
+        echo
+        echo -ne "        What would you like to do (1-3): "
+        read choice
+        # substitute action if user only pushes enter
+        if [[ "$choice" = "" ]]; then
+            choice="1"
+            echo "Quick choice: $choice"
+        fi
+        case "$choice" in
+            1)
+                has_override=true
+                override_checkpoint_file=$override_ckpt
+                ;;
+            2)
+                echo "Ignoring manual override; using the highest saved checkpoint."
+                has_override=false
+                ;;
+            3)
+                echo "Exiting."
+                exit 1
+                ;;
+            *)
+                echo "Invalid option. Exiting."
+                exit 1
+                ;;
+        esac
     fi
 }
 
@@ -651,7 +714,7 @@ start_tmux_processes(){
     tmux send-keys -t "${TMUX_EXPORTER_PANE:-0.2}" "clear && echo 'Ready to export voice models' && read " Enter
 
     # launch the checkpoint grabber (checkpoint_grabber.sh)
-    tmux send-keys -t "${TMUX_GRABBER_PANE:-0.3}" "bash utils/checkpoint_grabber.sh --save_every ${AUTO_SAVE_EVERY_NTH_CHECKPOINT_FILE} ../voice_checkpoints" Enter
+    tmux send-keys -t "${TMUX_GRABBER_PANE:-0.3}" "bash utils/checkpoint_grabber.sh --save_every ${AUTO_SAVE_EVERY_NTH_EPOCH:-${AUTO_SAVE_EVERY_NTH_CHECKPOINT_FILE:-2}} ../voice_checkpoints" Enter
     
     # launch the control console (/utils/_control_console.sh)
     tmux send-keys -t "${TMUX_CONTROL_PANE:-0.5}" "bash utils/_control_console.sh" Enter
@@ -666,13 +729,13 @@ show_setup(){
     echo -e "${GREEN}Training configuration from scripts/SETTINGS.txt:${RESET}"
     echo
     echo -e "        ${PURPLE}CHECKPOINT GRABBER SETTINGS (checkpoint_grabber.sh)${RESET}"
-    echo -e "                         Save checkpoint every: ${CYAN}$AUTO_SAVE_EVERY_NTH_CHECKPOINT_FILE${RESET} epoch(s)."
+    echo -e "                         Save checkpoint every: ${CYAN}${AUTO_SAVE_EVERY_NTH_EPOCH:-${AUTO_SAVE_EVERY_NTH_CHECKPOINT_FILE:-2}}${RESET} epoch(s)."
     echo -e "            Abort if below minimum drive space: ${CYAN}$MINIMUM_DRIVE_SPACE_GB${RESET} GB"
     echo -e "             warn about low drive space within: ${CYAN}$DRIVE_SPACE_WARNING_THRESHOLD_GB${RESET} GB of minimum"
     echo 
-    echo -e "        ${PURPLE}PIPER TRAINING SETTINGS (piper_train)${RESET}"
-    echo -e "                                  --batch-size: ${CYAN}$PIPER_BATCH_SIZE${RESET}"
-    echo -e "                           --checkpoint-epochs: ${CYAN}$PIPER_SAVE_CHECKPOINT_EVERY_N_EPOCHS${RESET}"
+    echo -e "        ${PURPLE}PIPER TRAINING SETTINGS (piper.train fit)${RESET}"
+    echo -e "                                  --data.batch_size: ${CYAN}$PIPER_BATCH_SIZE${RESET}"
+    echo -e "                                 --data.validation_split: ${CYAN}$VALIDATION_SPLIT${RESET}"
 
 }
 
@@ -744,6 +807,7 @@ get_starting_checkpoint_recommendation  # sets global var checkpoint_recommendat
 if [[ "$has_override" = true ]]; then   
     echo "Use manual override: $override_epoch"
     trainer_starting_checkpoint=$override_checkpoint_file
+    echo -ne "${CYAN}Press ENTER to begin training with the override${RESET}"
     read    
 fi
     

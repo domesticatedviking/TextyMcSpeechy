@@ -23,7 +23,7 @@ informed_consent(){
     echo 
     echo "1. Install required packages"
     echo "    apt-get update"
-    echo "    apt-get install tmux ffmpeg inotify-tools sox"
+    echo "    apt-get install tmux ffmpeg inotify-tools sox jq"
     echo
     echo "2. Make all .sh files in this project executable."
     echo "     eg. chmod +x *.sh"
@@ -110,8 +110,11 @@ clear
 echo 
 echo "What kind of docker package do you want to use for textymcspeechy-piper?"
 echo 
-echo "     1.  I want to use a pre-built image from dockerhub. (recommended)"
-echo "     2.  I want to use a local image that I will build myself."
+echo "     NOTE: the prebuilt dockerhub image is not updated for the piper1-gpl"
+echo "           training stack, so building the image locally is required."
+echo
+echo "     1.  I want to use a pre-built image from dockerhub."
+echo "     2.  I want to use a local image that I will build myself. (recommended)"
 echo
 read -p "please choose 1 or 2: " response
 if [[ "$response" == 1 ]]; then
